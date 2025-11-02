@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Just Life Pro</title>
+
+  <!-- Tailwind CDN for quick modern styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js for graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    /* Minor custom tweaks */
+    html,body,#app { height: 100%; }
+    body { background: #f6f8fb; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; }
+    .sidebar { width: 260px; }
+    .card { background: white; border-radius: 12px; box-shadow: 0 6px 20px rgba(10,20,40,0.06); padding: 16px; }
+    .btn { @apply px-3 py-2 rounded-md font-medium; }
+    .small { font-size: 13px; color: #64748b; }
+    .clickable { cursor: pointer; }
+    .note-preview { max-height: 110px; overflow: auto; white-space: pre-wrap; }
+    /* Dark mode */
+    .dark body { background: #0b1220; color: #e6eef8; }
+    .dark .card { background: #071225; box-shadow: 0 6px 20px rgba(2,6,23,0.5); }
+    .dark .small { color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div id="app" class="flex h-full">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar p-4 bg-white dark:bg-[#071225] border-r border-gray-100 dark:border-[#0b1220]">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-10 h-10 bg-gradient-to-br from-sky-500 to-indigo-600 rounded-lg flex items-center justify-center text-white font-bold">JL</div>
+        <div>
+          <div class="text-lg font-semibold">Just Life Pro</div>
+          <div class="small">Your digital life dashboard</div>
+        </div>
+      </div>
+
+      <nav class="space-y-1 mb-6">
+        <button data-view="dashboard" class="nav-btn w-full text-left flex items-center gap-3 p-2 rounded-md bg-slate-50 dark:bg-[#052033]">
+          <svg class="w-5 h-5 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h4V3H3v7zM3 21h4v-7H3v7zM10 21h11V12H10v9zM10 3v7h11V3H10z"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button data-view="tasks" class="nav-btn w-full text-left flex items-center gap-3 p-2 rounded-md hover:bg-slate-50 dark:hover:bg-[#052033]">
+          <svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7 7h.01M7 11h.01M7 15h.01"/></svg>
+          <span>Tasks</span>
+        </button>
+        <button data-view="notes" class="nav-btn w-full text-left flex items-center gap-3 p-2 rounded-md hover:bg-slate-50 dark:hover:bg-[#052033]">
+          <svg class="w-5 h-5 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3M5 11h14M5 19h14a2 2 0 002-2v-7H3v7a2 2 0 002 2z"/></svg>
+          <span>Notes</span>
+        </button>
+        <button data-view="expenses" class="nav-btn w-full text-left flex items-center gap-3 p-2 rounded-md hover:bg-slate-50 dark:hover:bg-[#052033]">
+          <svg class="w-5 h-5 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 1.343-3 3 0 1.657 1.343 3 3 3 1.657 0 3 1.343 3 3v1H9m3-11V4m0 0v1M9 19h6"/></svg>
+          <span>Expenses</span>
+        </button>
+        <button data-view="health" class="nav-btn w-full text-left flex items-center gap-3 p-2 rounded-md hover:bg-slate-50 dark:hover:bg-[#052033]">
+          <svg class="w-5 h-5 text-pink-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 18h16M9 6v12M15 6v12"/></svg>
+          <span>Health</span>
+        </button>
+      </nav>
+
+      <div class="mt-6 space-y-2">
+        <button id="backupBtn" class="w-full btn bg-slate-100 dark:bg-[#042036]">Export Backup</button>
+        <input id="importInput" type="file" accept="application/json" class="hidden" />
+        <button id="importBtn" class="w-full btn bg-slate-100 dark:bg-[#042036]">Import Backup</button>
+        <button id="clearBtn" class="w-full btn bg-red-50 text-red-600">Clear All Data</button>
+      </div>
+
+      <div class="mt-6">
+        <div class="small">Theme</div>
+        <div class="mt-2 flex gap-2">
+          <button id="themeToggle" class="btn bg-slate-50 dark:bg-[#042036]">Toggle Dark</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="flex-1 p-6 overflow-auto">
+      <div id="views">
+        <!-- Dashboard -->
+        <section data-view="dashboard" class="view">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-semibold">Dashboard</h2>
+            <div class="small">Welcome — summary of your day</div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Left column: Tasks & Notes -->
+            <div class="space-y-6">
+              <div class="card">
+                <div class="flex justify-between items-center mb-3">
+                  <div><strong>Today's Tasks</strong><div class="small">Quick view</div></div>
+                  <button id="openTasks" class="small text-sky-600">Open</button>
+                </div>
+                <div id="dashTasks" class="space-y-2"></div>
+              </div>
+
+              <div class="card">
+                <div class="flex justify-between items-center mb-3">
+                  <div><strong>Notes</strong><div class="small">Quick notes</div></div>
+                  <button id="openNotes" class="small text-sky-600">Open</button>
+                </div>
+                <div id="dashNotes" class="note-preview small"></div>
+              </div>
+            </div>
+
+            <!-- Middle: Expenses Chart -->
+            <div class="card lg:col-span-1">
+              <div class="flex justify-between items-start mb-3">
+                <div><strong>Expenses (last 30 days)</strong><div class="small">Overview</div></div>
+                <div class="small">Total <span id="dashExpensesTotal">₹0</span></div>
+              </div>
+              <canvas id="expensesChart" height="200"></canvas>
+            </div>
+
+            <!-- Right: Health quick -->
+            <div class="space-y-6">
+              <div class="card">
+                <div class="flex justify-between items-center mb-3">
+                  <div><strong>Health Snapshot</strong><div class="small">Today</div></div>
+                  <div class="small">Goals</div>
+                </div>
+                <div class="grid grid-cols-3 text-center gap-3">
+                  <div>
+                    <div class="text-xl font-semibold" id="healthWater">0</div>
+                    <div class="small">Water (ml)</div>
+                  </div>
+                  <div>
+                    <div class="text-xl font-semibold" id="healthSteps">0</div>
+                    <div class="small">Steps</div>
+                  </div>
+                  <div>
+                    <div class="text-xl font-semibold" id="healthSleep">0h</div>
+                    <div class="small">Sleep</div>
+                  </div>
+                </div>
+                <div class="mt-4">
+                  <button id="openHealth" class="btn bg-slate-50 dark:bg-[#042036]">Open Health</button>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="flex justify-between items-center mb-3">
+                  <div><strong>Quick Actions</strong></div>
+                </div>
+                <div class="flex flex-col gap-2">
+                  <button id="quickAddTask" class="btn bg-emerald-50 text-emerald-600">Add Task</button>
+                  <button id="quickAddNote" class="btn bg-yellow-50 text-yellow-700">Add Note</button>
+                  <button id="quickAddExpense" class="btn bg-rose-50 text-rose-600">Add Expense</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tasks -->
+        <section data-view="tasks" class="view hidden">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-semibold">Tasks</h2>
+            <div class="small">Add and manage tasks</div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="card">
+              <h3 class="font-semibold mb-2">Add Task</h3>
+              <input id="taskTitle" placeholder="Task title" class="w-full border rounded-md px-3 py-2 mb-2" />
+              <input id="taskDue" type="date" class="w-full border rounded-md px-3 py-2 mb-2" />
+              <select id="taskPriority" class="w-full border rounded-md px-3 py-2 mb-2">
+                <option value="low">Low</option><option value="normal" selected>Normal</option><option value="high">High</option>
+              </select>
+              <textarea id="taskNotes" placeholder="Notes (optional)" class="w-full border rounded-md px-3 py-2 mb-2"></textarea>
+              <div class="flex gap-2">
+                <button id="addTaskBtn" class="btn bg-emerald-50 text-emerald-700">Add Task</button>
+                <button id="clearCompleted" class="btn bg-gray-100">Clear Completed</button>
+              </div>
+            </div>
+
+            <div class="card lg:col-span-2">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex gap-2">
+                  <button id="filterAll" class="btn bg-slate-50">All</button>
+                  <button id="filterToday" class="btn">Today</button>
+                  <button id="filterCompleted" class="btn">Completed</button>
+                </div>
+                <div>
+                  <input id="taskSearch" placeholder="Search tasks..." class="border rounded-md px-3 py-2" />
+                </div>
+              </div>
+              <div id="tasksList" class="space-y-2"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Notes -->
+        <section data-view="notes" class="view hidden">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-semibold">Notes</h2>
+            <div class="small">Create and organize notes</div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="card">
+              <h3 class="font-semibold mb-2">New Note</h3>
+              <input id="noteTitle" placeholder="Title" class="w-full border rounded-md px-3 py-2 mb-2" />
+              <textarea id="noteBody" placeholder="Write something..." class="w-full border rounded-md px-3 py-2 mb-2 h-40"></textarea>
+              <div class="flex gap-2">
+                <button id="saveNoteBtn" class="btn bg-yellow-50 text-yellow-700">Save Note</button>
+                <button id="clearNoteBtn" class="btn">Clear</button>
+              </div>
+            </div>
+
+            <div class="card lg:col-span-2">
+              <div class="flex items-center justify-between mb-3">
+                <input id="noteSearch" placeholder="Search notes..." class="w-full border rounded-md px-3 py-2" />
+              </div>
+              <div id="notesList" class="space-y-3"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Expenses -->
+        <section data-view="expenses" class="view hidden">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-semibold">Expenses</h2>
+            <div class="small">Track your spending</div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="card">
+              <h3 class="font-semibold mb-2">Add Expense</h3>
+              <input id="expenseTitle" placeholder="Title" class="w-full border rounded-md px-3 py-2 mb-2" />
+              <input id="expenseAmount" type="number" step="0.01" placeholder="Amount" class="w-full border rounded-md px-3 py-2 mb-2" />
+              <input id="expenseDate" type="date" class="w-full border rounded-md px-3 py-2 mb-2" />
+              <select id="expenseCategory" class="w-full border rounded-md px-3 py-2 mb-2">
+                <option value="Food">Food</option>
+                <option value="Transport">Transport</option>
+                <option value="Groceries">Groceries</option>
+                <option value="Bills">Bills</option>
+                <option value="Other" selected>Other</option>
+              </select>
+              <div class="flex gap-2">
+                <button id="addExpenseBtn" class="btn bg-rose-50 text-rose-700">Add Expense</button>
+                <button id="exportExpenses" class="btn">Export CSV</button>
+              </div>
+            </div>
+
+            <div class="card lg:col-span-2">
+              <div class="flex items-center justify-between mb-3">
+                <div class="small">Expenses List</div>
+                <div class="small">Total: <strong id="expenseTotal">₹0</strong></div>
+              </div>
+              <div id="expensesList" class="space-y-2 max-h-[420px] overflow-auto"></div>
+              <div class="mt-4">
+                <canvas id="expensePie" height="220"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Health -->
+        <section data-view="health" class="view hidden">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-semibold">Health</h2>
+            <div class="small">Track water, steps, and sleep</div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="card">
+              <h3 class="font-semibold mb-2">Add Log (Today)</h3>
+              <input id="waterInput" type="number" placeholder="Water (ml)" class="w-full border rounded-md px-3 py-2 mb-2" />
+              <input id="stepsInput" type="number" placeholder="Steps" class="w-full border rounded-md px-3 py-2 mb-2" />
+              <input id="sleepInput" type="number" placeholder="Sleep (hours)" step="0.25" class="w-full border rounded-md px-3 py-2 mb-2" />
+              <div class="flex gap-2">
+                <button id="addHealthBtn" class="btn bg-pink-50 text-pink-700">Save</button>
+                <button id="clearHealthBtn" class="btn">Clear</button>
+              </div>
+            </div>
+
+            <div class="card lg:col-span-2">
+              <div class="flex items-center justify-between mb-3">
+                <div><strong>Last 7 days</strong></div>
+                <div class="small">Progress</div>
+              </div>
+              <canvas id="healthChart" height="160"></canvas>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+  /************************************************************************
+   * Just Life Pro - Single-file app
+   * Offline-first (localStorage)
+   * Modules: Dashboard, Tasks, Notes, Expenses, Health
+   ************************************************************************/
+
+  // ---------- Storage keys & defaults ----------
+  const STORAGE_KEY = "justlife_v1";
+  const DEFAULTS = {
+    tasks: [],
+    notes: [],
+    expenses: [],
+    health: {} // keyed by ISO date -> {water, steps, sleep}
+  };
+
+  // App state
+  let state = loadState();
+  let currentView = "dashboard";
+  let expenseChart = null;
+  let pieChart = null;
+  let healthChart = null;
+
+  // ---------- Utilities ----------
+  function nowISO(d = new Date()) {
+    const pad = n => n.toString().padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  }
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return JSON.parse(JSON.stringify(DEFAULTS));
+      return Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), JSON.parse(raw));
+    } catch(e) {
+      return JSON.parse(JSON.stringify(DEFAULTS));
+    }
+  }
+  function formatCurrency(n) {
+    if (!n) return "₹0";
+    return "₹" + Number(n).toLocaleString(undefined, {maximumFractionDigits: 2});
+  }
+
+  // ---------- View switching ----------
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const view = btn.dataset.view;
+      showView(view);
+    });
+  });
+  function showView(name) {
+    currentView = name;
+    document.querySelectorAll(".view").forEach(sec => sec.classList.add("hidden"));
+    const el = document.querySelector(`[data-view="${name}"]`);
+    if (el) el.classList.remove("hidden");
+    // simple active styling
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("bg-slate-50"));
+    document.querySelectorAll(".nav-btn").forEach(b => { if(b.dataset.view === name) b.classList.add("bg-slate-50"); });
+    // refresh data
+    refreshAll();
+  }
+
+  // ---------- Dashboard refresh ----------
+  document.getElementById("openTasks").addEventListener("click", ()=> showView("tasks"));
+  document.getElementById("openNotes").addEventListener("click", ()=> showView("notes"));
+  document.getElementById("openHealth").addEventListener("click", ()=> showView("health"));
+  document.getElementById("quickAddTask").addEventListener("click", ()=> { showView("tasks"); document.getElementById("taskTitle").focus(); });
+  document.getElementById("quickAddNote").addEventListener("click", ()=> { showView("notes"); document.getElementById("noteTitle").focus(); });
+  document.getElementById("quickAddExpense").addEventListener("click", ()=> { showView("expenses"); document.getElementById("expenseTitle").focus(); });
+
+  function refreshAll() {
+    refreshDashboard();
+    refreshTasks();
+    refreshNotes();
+    refreshExpenses();
+    refreshHealth();
+  }
+
+  function refreshDashboard() {
+    // tasks today (due today or no due)
+    const today = nowISO();
+    const todays = state.tasks.filter(t => !t.completed && (!t.due || t.due === today));
+    const dashTasksEl = document.getElementById("dashTasks");
+    dashTasksEl.innerHTML = "";
+    if (todays.length === 0) {
+      dashTasksEl.innerHTML = `<div class="small">No tasks for today.</div>`;
+    } else {
+      todays.slice(0,5).forEach(t => {
+        const div = document.createElement("div");
+        div.className = "flex items-center justify-between py-1";
+        div.innerHTML = `<div><strong>${escapeHtml(t.title)}</strong><div class="small">${t.due ? t.due : ""}</div></div>
+          <div><input type="checkbox" ${t.completed ? "checked" : ""} data-id="${t.id}" class="task-check"></div>`;
+        dashTasksEl.appendChild(div);
+      });
+    }
+
+    // notes preview
+    const dashNotes = document.getElementById("dashNotes");
+    if (state.notes.length === 0) { dashNotes.textContent = "No notes yet."; }
+    else dashNotes.textContent = state.notes.slice(-2).map(n => n.title + "\n" + (n.body || "")).join("\n\n");
+
+    // expenses total last 30 days
+    const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 30);
+    const total = state.expenses.filter(e => new Date(e.date) >= cutoff).reduce((s,e)=>s+Number(e.amount||0),0);
+    document.getElementById("dashExpensesTotal").textContent = formatCurrency(total);
+
+    // health today
+    const h = state.health[nowISO()] || { water:0, steps:0, sleep:0 };
+    document.getElementById("healthWater").textContent = h.water || 0;
+    document.getElementById("healthSteps").textContent = h.steps || 0;
+    document.getElementById("healthSleep").textContent = (h.sleep || 0) + "h";
+
+    // Draw expenses chart
+    drawExpensesChart();
+  }
+
+  // ---------- Tasks ----------
+  function makeId(prefix="id") { return prefix + "_" + Math.random().toString(36).slice(2,9); }
+
+  document.getElementById("addTaskBtn").addEventListener("click", () => {
+    const title = document.getElementById("taskTitle").value.trim();
+    if (!title) return alert("Enter a task title");
+    const due = document.getElementById("taskDue").value || "";
+    const priority = document.getElementById("taskPriority").value;
+    const notes = document.getElementById("taskNotes").value || "";
+    state.tasks.push({ id: makeId("task"), title, due, priority, notes, created: Date.now(), completed:false });
+    saveState();
+    document.getElementById("taskTitle").value = "";
+    document.getElementById("taskDue").value = "";
+    document.getElementById("taskNotes").value = "";
+    refreshTasks();
+    refreshDashboard();
+  });
+
+  document.getElementById("clearCompleted").addEventListener("click", () => {
+    state.tasks = state.tasks.filter(t => !t.completed);
+    saveState(); refreshTasks(); refreshDashboard();
+  });
+
+  document.getElementById("taskSearch").addEventListener("input", refreshTasks);
+
+  document.getElementById("filterAll").addEventListener("click", ()=> { document.getElementById("taskSearch").value=""; refreshTasks(); });
+  document.getElementById("filterToday").addEventListener("click", ()=> {
+    const today = nowISO();
+    document.getElementById("taskSearch").value = "__TODAY__";
+    refreshTasks();
+  });
+  document.getElementById("filterCompleted").addEventListener("click", ()=> {
+    document.getElementById("taskSearch").value = "__DONE__";
+    refreshTasks();
+  });
+
+  function refreshTasks() {
+    const q = document.getElementById("taskSearch").value.trim();
+    let list = state.tasks.slice().sort((a,b)=> (a.completed - b.completed) || (a.created - b.created));
+    if (q === "__TODAY__") {
+      const today = nowISO(); list = list.filter(t => !t.completed && (!t.due || t.due === today));
+    } else if (q === "__DONE__") {
+      list = list.filter(t => t.completed);
+    } else if (q) {
+      const x = q.toLowerCase(); list = list.filter(t => t.title.toLowerCase().includes(x) || (t.notes||"").toLowerCase().includes(x));
+    }
+    const el = document.getElementById("tasksList");
+    el.innerHTML = "";
+    if (list.length === 0) el.innerHTML = `<div class="small">No tasks</div>`;
+    list.forEach(t => {
+      const div = document.createElement("div");
+      div.className = "flex items-center justify-between p-2 border rounded-md";
+      div.innerHTML = `<div>
+          <div class="flex items-center gap-2">
+            <input type="checkbox" data-id="${t.id}" ${t.completed ? "checked" : ""} class="task-check">
+            <div>
+              <div class="${t.completed ? 'line-through text-slate-400' : ''} font-medium">${escapeHtml(t.title)}</div>
+              <div class="small">${t.due ? "Due: " + t.due : ""} ${t.priority ? " • "+t.priority : ""}</div>
+            </div>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button data-id="${t.id}" class="small edit-task">Edit</button>
+          <button data-id="${t.id}" class="small text-red-600 delete-task">Delete</button>
+        </div>`;
+      el.appendChild(div);
+    });
+
+    // handlers
+    el.querySelectorAll(".task-check").forEach(cb => {
+      cb.addEventListener("change", (e) => {
+        const id = e.target.dataset.id;
+        const t = state.tasks.find(x=>x.id===id); if (!t) return;
+        t.completed = e.target.checked; saveState(); refreshTasks(); refreshDashboard();
+      });
+    });
+    el.querySelectorAll(".delete-task").forEach(btn => {
+      btn.addEventListener("click", (e)=> {
+        const id = e.target.dataset.id;
+        if(!confirm("Delete task?")) return;
+        state.tasks = state.tasks.filter(x=>x.id!==id); saveState(); refreshTasks(); refreshDashboard();
+      });
+    });
+    el.querySelectorAll(".edit-task").forEach(btn => {
+      btn.addEventListener("click", (e)=> {
+        const id = e.target.dataset.id; const t = state.tasks.find(x=>x.id===id);
+        if(!t) return;
+        // populate left form
+        showView("tasks");
+        document.getElementById("taskTitle").value = t.title; document.getElementById("taskDue").value = t.due || ""; document.getElementById("taskPriority").value = t.priority || "normal";
+        document.getElementById("taskNotes").value = t.notes || "";
+        // replace add action with save
+        document.getElementById("addTaskBtn").textContent = "Save";
+        document.getElementById("addTaskBtn").onclick = function saveEdit() {
+          t.title = document.getElementById("taskTitle").value.trim();
+          t.due = document.getElementById("taskDue").value || "";
+          t.priority = document.getElementById("taskPriority").value;
+          t.notes = document.getElementById("taskNotes").value || "";
+          saveState(); document.getElementById("addTaskBtn").textContent = "Add Task"; document.getElementById("addTaskBtn").onclick = addTaskDefault; refreshTasks(); refreshDashboard();
+        };
+      });
+    });
+  }
+
+  // keep default add behavior for editing swapback
+  function addTaskDefault() {
+    const title = document.getElementById("taskTitle").value.trim();
+    if (!title) return alert("Enter a task title");
+    const due = document.getElementById("taskDue").value || "";
+    const priority = document.getElementById("taskPriority").value;
+    const notes = document.getElementById("taskNotes").value || "";
+    state.tasks.push({ id: makeId("task"), title, due, priority, notes, created: Date.now(), completed:false });
+    saveState();
+    document.getElementById("taskTitle").value = "";
+    document.getElementById("taskDue").value = "";
+    document.getElementById("taskNotes").value = "";
+    refreshTasks(); refreshDashboard();
+  }
+  document.getElementById("addTaskBtn").onclick = addTaskDefault;
+
+  // ---------- Notes ----------
+  document.getElementById("saveNoteBtn").addEventListener("click", () => {
+    const title = document.getElementById("noteTitle").value.trim();
+    const body = document.getElementById("noteBody").value;
+    if (!title && !body) return alert("Write something");
+    state.notes.push({ id: makeId("note"), title, body, created: Date.now() });
+    saveState(); document.getElementById("noteTitle").value = ""; document.getElementById("noteBody").value = ""; refreshNotes(); refreshDashboard();
+  });
+  document.getElementById("clearNoteBtn").addEventListener("click", ()=> { document.getElementById("noteTitle").value=""; document.getElementById("noteBody").value=""; });
+
+  document.getElementById("noteSearch").addEventListener("input", refreshNotes);
+
+  function refreshNotes() {
+    const q = document.getElementById("noteSearch").value.trim().toLowerCase();
+    const el = document.getElementById("notesList"); el.innerHTML = "";
+    let list = state.notes.slice().reverse();
+    if (q) list = list.filter(n => (n.title||"").toLowerCase().includes(q) || (n.body||"").toLowerCase().includes(q));
+    if (list.length === 0) el.innerHTML = `<div class="small">No notes</div>`;
+    list.forEach(n => {
+      const d = document.createElement("div"); d.className = "p-3 border rounded";
+      d.innerHTML = `<div class="flex justify-between items-start"><div><strong>${escapeHtml(n.title || "(no title)")}</strong><div class="small">${new Date(n.created).toLocaleString()}</div></div>
+        <div class="flex gap-2"><button data-id="${n.id}" class="small edit-note">Edit</button><button data-id="${n.id}" class="small text-red-600 del-note">Delete</button></div></div>
+        <div class="mt-2 small">${escapeHtml((n.body||"").slice(0,300))}</div>`;
+      el.appendChild(d);
+    });
+
+    el.querySelectorAll(".del-note").forEach(b => b.addEventListener("click", e => {
+      const id = e.target.dataset.id; if(!confirm("Delete note?")) return;
+      state.notes = state.notes.filter(x=>x.id!==id); saveState(); refreshNotes(); refreshDashboard();
+    }));
+    el.querySelectorAll(".edit-note").forEach(b => b.addEventListener("click", e => {
+      const id = e.target.dataset.id; const n = state.notes.find(x=>x.id===id);
+      if(!n) return;
+      showView("notes");
+      document.getElementById("noteTitle").value = n.title; document.getElementById("noteBody").value = n.body;
+      document.getElementById("saveNoteBtn").textContent = "Save";
+      document.getElementById("saveNoteBtn").onclick = function saveNoteEdit() {
+        n.title = document.getElementById("noteTitle").value; n.body = document.getElementById("noteBody").value; saveState();
+        document.getElementById("saveNoteBtn").textContent = "Save Note"; document.getElementById("saveNoteBtn").onclick = ()=>{}; refreshNotes(); refreshDashboard();
+        // reset to default
+        document.getElementById("saveNoteBtn").textContent = "Save Note";
+        document.getElementById("saveNoteBtn").onclick = ()=>{ document.getElementById("saveNoteBtn").dispatchEvent(new Event('click')); }; // restore
+      };
+    }));
+  }
+
+  // ---------- Expenses ----------
+  document.getElementById("addExpenseBtn").addEventListener("click", ()=> {
+    const title = document.getElementById("expenseTitle").value.trim();
+    const amount = parseFloat(document.getElementById("expenseAmount").value || 0);
+    const date = document.getElementById("expenseDate").value || nowISO();
+    const category = document.getElementById("expenseCategory").value || "Other";
+    if(!title || !amount) return alert("Provide title & amount");
+    state.expenses.push({ id: makeId("exp"), title, amount, date, category });
+    saveState(); document.getElementById("expenseTitle").value=""; document.getElementById("expenseAmount").value=""; document.getElementById("expenseDate").value="";
+    refreshExpenses(); refreshDashboard();
+  });
+
+  document.getElementById("exportExpenses").addEventListener("click", ()=> {
+    // export CSV
+    const rows = [["Date","Title","Category","Amount"]];
+    state.expenses.forEach(e => rows.push([e.date, e.title, e.category, e.amount]));
+    const csv = rows.map(r => r.map(c=> `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], {type: 'text/csv'}); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "expenses.csv"; a.click();
+  });
+
+  function refreshExpenses() {
+    const el = document.getElementById("expensesList"); el.innerHTML = "";
+    if (state.expenses.length === 0) el.innerHTML = `<div class="small">No expenses yet.</div>`;
+    // sort by date desc
+    const list = state.expenses.slice().sort((a,b)=> new Date(b.date) - new Date(a.date));
+    let total = 0;
+    list.forEach(e => {
+      total += Number(e.amount||0);
+      const div = document.createElement("div"); div.className = "flex items-center justify-between p-2 border rounded-md";
+      div.innerHTML = `<div>
+        <div class="font-medium">${escapeHtml(e.title)}</div>
+        <div class="small">${e.date} • ${escapeHtml(e.category)}</div>
+      </div>
+      <div class="flex gap-2 items-center">
+        <div class="font-semibold">${formatCurrency(e.amount)}</div>
+        <button data-id="${e.id}" class="small text-red-600 del-expense">Delete</button>
+      </div>`;
+      el.appendChild(div);
+    });
+    document.getElementById("expenseTotal").textContent = formatCurrency(total || 0);
+
+    el.querySelectorAll(".del-expense").forEach(b => b.addEventListener("click", e => {
+      const id = e.target.dataset.id; if(!confirm("Delete expense?")) return;
+      state.expenses = state.expenses.filter(x=>x.id!==id); saveState(); refreshExpenses(); refreshDashboard();
+    }));
+
+    drawExpensePie();
+  }
+
+  // Draw expense pie chart (category distribution)
+  function drawExpensePie() {
+    const ctx = document.getElementById("expensePie").getContext("2d");
+    const byCat = {};
+    state.expenses.forEach(e => { byCat[e.category] = (byCat[e.category]||0) + Number(e.amount||0); });
+    const labels = Object.keys(byCat); const dataArr = labels.map(l=>byCat[l]);
+    if(pieChart) pieChart.destroy();
+    pieChart = new Chart(ctx, {
+      type: 'pie',
+      data: { labels, datasets: [{ data: dataArr, backgroundColor: ['#ef4444','#f97316','#f59e0b','#10b981','#3b82f6','#8b5cf6'] }]},
+      options: { plugins: { legend: { position: 'bottom' } } }
+    });
+  }
+
+  // Expenses time series (last 30 days)
+  function drawExpensesChart() {
+    const ctx = document.getElementById("expensesChart").getContext("2d");
+    // prepare last 30 days totals
+    const days = []; const amounts = [];
+    for(let i=29;i>=0;i--){
+      const d = new Date(); d.setDate(d.getDate()-i); const iso = nowISO(d);
+      days.push(iso);
+      const total = state.expenses.filter(e => e.date === iso).reduce((s,e)=>s+Number(e.amount||0),0);
+      amounts.push(total);
+    }
+    if (expenseChart) expenseChart.destroy();
+    expenseChart = new Chart(ctx, {
+      type: 'line',
+      data: { labels: days, datasets: [{ label: 'Daily spend', data: amounts, fill: true, tension:0.3, backgroundColor: 'rgba(59,130,246,0.12)', borderColor:'#3b82f6' }]},
+      options: { scales: { x: { display:false } }, plugins: { legend: { display:false } } }
+    });
+    // update total
+    const total30 = amounts.reduce((s,a)=>s+a,0);
+    document.getElementById("dashExpensesTotal").textContent = formatCurrency(total30);
+  }
+
+  // ---------- Health ----------
+  document.getElementById("addHealthBtn").addEventListener("click", ()=> {
+    const water = Number(document.getElementById("waterInput").value || 0);
+    const steps = Number(document.getElementById("stepsInput").value || 0);
+    const sleep = Number(document.getElementById("sleepInput").value || 0);
+    const iso = nowISO(); state.health[iso] = { water, steps, sleep }; saveState(); document.getElementById("waterInput").value=""; document.getElementById("stepsInput").value=""; document.getElementById("sleepInput").value=""; refreshHealth(); refreshDashboard();
+  });
+  document.getElementById("clearHealthBtn").addEventListener("click", ()=> {
+    const iso = nowISO(); delete state.health[iso]; saveState(); refreshHealth(); refreshDashboard();
+  });
+
+  function refreshHealth() {
+    // draw last 7 days combined chart
+    const ctx = document.getElementById("healthChart").getContext("2d");
+    const labels = []; const water = []; const steps = []; const sleep = [];
+    for(let i=6;i>=0;i--){
+      const d = new Date(); d.setDate(d.getDate()-i);
+      const iso = nowISO(d);
+      labels.push(iso);
+      const h = state.health[iso] || { water:0, steps:0, sleep:0 };
+      water.push(h.water || 0); steps.push(h.steps || 0); sleep.push(h.sleep || 0);
+    }
+    if(healthChart) healthChart.destroy();
+    healthChart = new Chart(ctx, {
+      type: 'bar',
+      data: { labels, datasets: [
+        { label: 'Water (ml)', data: water, backgroundColor:'#10b981' },
+        { label: 'Steps', data: steps, backgroundColor:'#3b82f6' },
+        { label: 'Sleep (h)', data: sleep, backgroundColor:'#f97316' },
+      ]},
+      options: { scales: { x: { stacked: true }, y: { stacked: false } }, plugins: { legend: { position: 'bottom' } } }
+    });
+  }
+
+  // ---------- Backup / Import / Clear ----------
+  document.getElementById("backupBtn").addEventListener("click", ()=> {
+    const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'}); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "justlife-backup.json"; a.click();
+  });
+  document.getElementById("importBtn").addEventListener("click", ()=> document.getElementById("importInput").click());
+  document.getElementById("importInput").addEventListener("change", (e)=> {
+    const f = e.target.files[0]; if(!f) return;
+    const r = new FileReader(); r.onload = ev => {
+      try {
+        const obj = JSON.parse(ev.target.result);
+        if (confirm("Import will replace current data. Continue?")) { state = obj; saveState(); refreshAll(); }
+      } catch(err) { alert("Invalid file"); }
+    }; r.readAsText(f);
+  });
+  document.getElementById("clearBtn").addEventListener("click", ()=> {
+    if (!confirm("Clear all local data? This cannot be undone.")) return;
+    state = JSON.parse(JSON.stringify(DEFAULTS)); saveState(); refreshAll(); alert("Data cleared");
+  });
+
+  // ---------- Theme ----------
+  const themeToggle = document.getElementById("themeToggle");
+  themeToggle.addEventListener("click", ()=> {
+    document.documentElement.classList.toggle("dark");
+    localStorage.setItem("justlife_theme", document.documentElement.classList.contains("dark") ? "dark" : "light");
+  });
+  // restore theme
+  if (localStorage.getItem("justlife_theme") === "dark") document.documentElement.classList.add("dark");
+
+  // ---------- Helpers ----------
+  function escapeHtml(s) { return String(s||"").replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  // ---------- Init ----------
+  showView("dashboard");
+  refreshAll();
+
+  // expose some debug
+  window.JustLife = { state, saveState, refreshAll };
+
+  </script>
+</body>
+</html>
